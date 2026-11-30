@@ -6,6 +6,14 @@
 - 覆盖 198 个步兵/侦察班组变体（62 组改件合并为 **123 个条目**），军械库版式
 - 右侧面板可用 **`掉` / `补`** 两个小按钮切换两种顺序
 
+## 在线版 / Live
+
+**<https://kwhaku.github.io/BA-Squad-Order/>** — 浏览器打开即用，不用下载
+
+Open in any browser, nothing to download. （手机浏览器也可）
+
+也可以下载仓库里的单文件 HTML 离线使用；Release 页有带版本号的附件。
+
 ## 结论（已核实）
 
 1. 每个士兵有一个 `DeathPriority`（数据里写死）。
