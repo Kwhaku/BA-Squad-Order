@@ -1,0 +1,70 @@
+name: Release
+
+# 推送 v* 标签时自动建 Release 并挂上单文件 HTML；也可在 Actions 页面手动填标签名触发。
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要发布的标签名（例如 v1.2.2-r2）"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve tag
+        id: tag
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "name=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Release 附件名会丢非 ASCII，所以复制一份英文名用于附件
+      - name: Prepare assets
+        id: assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(断箭班组速查器_BA_*.html)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::仓库根目录没找到 断箭班组速查器_BA_*.html"
+            exit 1
+          fi
+          mkdir -p _assets
+          list=""
+          for f in "${files[@]}"; do
+            ver=$(basename "$f" | sed -E 's/.*_BA_(v[0-9.]+)\.html/\1/')
+            out="_assets/BA-Squad-Order-${ver}.html"
+            cp "$f" "$out"
+            list="${list}${out}"$'\n'
+            echo "asset: $out ($(du -h "$out" | cut -f1))"
+          done
+          {
+            echo "list<<EOF"
+            printf '%s' "$list"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: ${{ steps.tag.outputs.name }}
+          files: ${{ steps.assets.outputs.list }}
+          fail_on_unmatched_files: true
